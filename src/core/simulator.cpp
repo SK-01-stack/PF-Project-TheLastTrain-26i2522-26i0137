@@ -256,9 +256,10 @@ bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
                         if(!(installFuseControlPanel(inventory, inventoryCount, objectives, score))){
                           return false;
                         }
-                        
+                        else{
                           applyResourceDelta(energy, time, COST_ITEM_USE_ENERGY, COST_ITEM_USE_TIME);
                           return true;
+                        }
                         
                       }
                       if(currentRoom == 3 && currentFloor == 3 && itemSymbol == ENT_CAT_CARRIER){
