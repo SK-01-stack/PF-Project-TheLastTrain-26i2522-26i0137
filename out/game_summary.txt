@@ -1,0 +1,22 @@
+MISSION RESULT:LOSE
+Final score80
+Remaining energy38
+Remaining time0
+
+Objective status
+Master key:1
+Clue 4:1
+Clue 2:1
+Clue 7:1
+Cabinet Unlocked:0
+Train key:0
+Fuse Collected:1
+Fuse Installed:1
+Lift pass:1
+Lift 2 activated:1
+Passanger rescued:0
+Cat carrier collected:1
+Cat secured:0
+Train prepared:0
+Mission Won:0
+Mission failed :1
