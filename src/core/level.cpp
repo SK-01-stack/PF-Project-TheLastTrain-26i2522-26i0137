@@ -7,9 +7,8 @@
 #include <string>
 
 using namespace std;
-bool getchar(char sym){
-    switch(sym){
-        case ENT_NONE:             
+bool isEntity(char sym){
+    switch(sym){            
         case ENT_MASTER_KEY:      // Master Key
         case ENT_ENERGY_PACK:      // Energy Pack
         case ENT_EMERGENCY_TOOLKIT: // Emergency Toolkit
@@ -32,7 +31,7 @@ bool getchar(char sym){
     }
 }
 bool installR_entity(char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM], char sym, int f_indx, int r_indx, int e_indx){
-    if(f_indx < 0 || f_indx >= NUM_FLOORS || r_indx < 0 || r_indx > ROOMS_PER_FLOOR || e_indx < 0 || e_indx > MAX_ENTITIES_PER_ROOM){
+    if(f_indx < 0 || f_indx >= NUM_FLOORS || r_indx < 0 || r_indx >= ROOMS_PER_FLOOR || e_indx < 0 || e_indx >= MAX_ENTITIES_PER_ROOM){
         return false;
     }
     
@@ -42,7 +41,7 @@ bool installR_entity(char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES
 }
 
 bool addEntity_count(int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR], int f_indx, int r_indx){
-    if(f_indx < 0 || f_indx >= NUM_FLOORS || r_indx < 0 || r_indx > ROOMS_PER_FLOOR ){
+    if(f_indx < 0 || f_indx >= NUM_FLOORS || r_indx < 0 || r_indx >= ROOMS_PER_FLOOR ){
         return false;
     }
     if(entityCounts[f_indx][r_indx] < MAX_ENTITIES_PER_ROOM){
@@ -53,8 +52,8 @@ bool addEntity_count(int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR], int f_indx, 
 
 }
 
-string Entityname(char sym){
-    switch(sym){
+const char* getEntityName(char entitySymbol){
+    switch(entitySymbol){
          case ENT_MASTER_KEY:
             return "Master Key";
 
@@ -107,20 +106,23 @@ string Entityname(char sym){
             return "None";
 
     }
-
-
 }
 
-
-bool valid_room(int initial_room, int initial_floor, const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1]){
-    if (initial_floor >= 1 && initial_floor <= NUM_FLOORS &&
-    initial_room >= 1 && initial_room <= ROOMS_PER_FLOOR){
-    int f_indx = initial_floor - 1;
-    int r_indx = initial_room - 1;
+bool validateStartingRoom(int startFloor, int startRoom,
+                          const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1]){
+    
+    
+        if (startFloor >= 1 && startFloor <= NUM_FLOORS &&
+        startRoom >= 1 && startRoom <= ROOMS_PER_FLOOR){
+        int f_indx = startFloor - 1;
+        int r_indx = startRoom - 1;
+        if(startRoom == 1 || ((startFloor == 1 || startFloor == 2) && (startRoom == 2 || startRoom == 3)) || ((startFloor == 2 || startFloor == 4 || startFloor == 5) && startRoom == 4)){
+            return true;
+        }
         // checking both sides of room
-        if ((r_indx > 0 && horizontalConn[f_indx][r_indx - 1] == CONN_NONE ||
-            horizontalConn[f_indx][r_indx - 1] == CONN_SOLID_WALL ) || (r_indx < (ROOMS_PER_FLOOR - 1) && horizontalConn[f_indx][r_indx] == CONN_NONE ||
-            horizontalConn[f_indx][r_indx] == CONN_SOLID_WALL)){
+        if (((r_indx == 0) || (horizontalConn[f_indx][r_indx - 1] == CONN_NONE) ||
+            (horizontalConn[f_indx][r_indx - 1] == CONN_SOLID_WALL )) && ((r_indx == (ROOMS_PER_FLOOR - 1)) || (horizontalConn[f_indx][r_indx] == CONN_NONE) ||
+            (horizontalConn[f_indx][r_indx] == CONN_SOLID_WALL))){
                 return false;
             }
         
@@ -136,20 +138,29 @@ bool valid_room(int initial_room, int initial_floor, const char horizontalConn[N
 
 }
 
-bool loading(const char* f_name, int &energy, int &time , int &score, char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-                bool objectives[NUM_OBJECTIVES], int &emergencyTripsLeft){
-                if(f_name == nullptr){
+bool loadInitialState(const char* filename,
+                      int& playerFloor, int& playerRoom,
+                      int& energy, int& time, int& score,
+                      char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
+                      bool objectives[NUM_OBJECTIVES], int& emergencyTripsLeft){
+
+                if(filename == nullptr){
                     return false;
                 }
-                ifstream file(f_name);
+                ifstream file(filename);
                 if(!file.is_open()){
                     return false;
                 }
+for (int i = 0;i<MAX_INVENTORY_CAPACITY; i++){
+    inventory[i] =ENT_NONE;
+}
  energy=INITIAL_ENERGY;
  time=INITIAL_TIME;
  score=INITIAL_SCORE;
  inventoryCount=0;
- emergencyTripsLeft=2;
+ emergencyTripsLeft=0;
+ playerFloor = 1;
+ playerRoom = 1;
  for (int i = 0; i < NUM_OBJECTIVES; i++)
     {
         objectives[i] = false;
@@ -165,6 +176,20 @@ bool loading(const char* f_name, int &energy, int &time , int &score, char inven
         }
    string key = line.substr(0, sep);
    string value = line.substr(sep + 1);
+      int start = 0;
+        while (start < value.length() && value[start] == ' ')
+        {
+            start++;
+        }
+
+        int end = value.length() - 1;
+
+        while (end >= start && (value[end] == ' ' || value[end] == '\r'))
+        {
+            end--;
+        }
+
+        value = value.substr(start, end - start + 1);
        if (key == "INITIAL_ENERGY")
         {
             energy = atoi(value.c_str());
@@ -188,11 +213,10 @@ bool loading(const char* f_name, int &energy, int &time , int &score, char inven
             {
                len++;
 }
-            for(int i=0;i<len&&inventoryCount<=MAX_INVENTORY_CAPACITY;i++)
+            for(int i=0;i<len&&inventoryCount<MAX_INVENTORY_CAPACITY;i++)
             {
                 char sym = value[i];
-                if (getchar(sym))
-            {
+                if(isEntity(sym)){
                 inventory[inventoryCount] = sym;
                 inventoryCount++;
             }
@@ -213,7 +237,7 @@ bool loading(const char* f_name, int &energy, int &time , int &score, char inven
                 objectives[OBJ_CAT_SECURED] = true;
             }
         }
-        else if(key=="CLUES COLLECTED"){
+        else if(key=="CLUES_COLLECTED"){
              for (int i = 0; value[i] != '\0'; i++){
                  if(value[i]=='2'){
                  objectives[OBJ_CLUE_2 ]=true;
@@ -262,13 +286,7 @@ bool loading(const char* f_name, int &energy, int &time , int &score, char inven
                 objectives[ OBJ_TRAIN_PREPARED]=true;
             }
            }
-            else if(key=="TRAIN_PREPARED")
-           {
-            if(value=="YES")
-            {
-                objectives[ OBJ_TRAIN_PREPARED]=true;
-            }
-           }
+            
            else if(key=="GAME_STATUS")
            {
             if(value=="WON")
@@ -287,21 +305,17 @@ bool loading(const char* f_name, int &energy, int &time , int &score, char inven
     return true;
 }
 
-bool loadBuildingMap(
-    const char* filename,
-    char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
-    char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-    int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR]){
-
-    if (filename == nullptr)
-    {
+bool loadBuildingMap(const char* filename,
+                     char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
+                     char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
+                     int entityCounts[NUM_FLOORS][ROOMS_PER_FLOOR]){
+    if (filename == nullptr){
         return false;
     }
 
     ifstream file(filename);
 
-    if (!file.is_open())
-    {
+    if (!file.is_open()){
         return false;
     }
 
@@ -313,10 +327,8 @@ bool loadBuildingMap(
         }
     }
 
-    for (int i = 0; i < NUM_FLOORS; i++)
-    {
-        for (int j = 0; j < ROOMS_PER_FLOOR; j++)
-        {
+    for (int i = 0; i < NUM_FLOORS; i++){
+        for (int j = 0; j < ROOMS_PER_FLOOR; j++){
             entityCounts[i][j] = 0;
 
             for (int k = 0; k < MAX_ENTITIES_PER_ROOM; k++)
@@ -327,33 +339,45 @@ bool loadBuildingMap(
     }
 string line;
 string obj_entity;
-int len = 0;
-int len_e = 0;
+bool m_found = false;
+while(getline(file,line)){
+    if(line.find("-R1") == string::npos){
+        continue;
+    }
+    if(!getline(file, obj_entity)){
+        return false;
+    }
+    int len = line.size();
+    int len_e = obj_entity.size();
+    m_found = true;
 
-    for (int i = 0; line[i] != '\0'; i++){
-        len++;
-        }
-    for (int i = 0; obj_entity[i] != '\0'; i++){
-        len_e ++;
-        }
-
-for(int i = 0; i+4 < len ; i++){
+    for(int i = 0; i+4 < len ; i++){
     if(line[i] == 'F' && line[i+1] >= '1' && line[i+1] <= '5' && 
-    line[i+2] == '-' && line[i+3] == 'R' && line[i+4] >= '1' && line[i+4] <= '5' ){
+    line[i+2] == '-' && line[i+3] == 'R' && line[i+4] >= '1' && line[i+4] <= '4' ){
         int cr_floor = line[i+1] -'1';
         int cr_room = line[i+4] - '1';
         if(cr_room < ROOMS_PER_FLOOR - 1){
             int j = i+5;
-            while(j < len && line[i] == ' '){
+            while(j < len && line[j] == ' '){
                 j++;
+            }
+            if(j<len){
                 char sym = line[j];
-                if(sym == 'D' || sym == '#' || sym == 'W' || sym == '#'){
+                if(sym == 'L' && j+1 < len && line[j+1] == '1' ){
+                    horizontalConn[cr_floor][cr_room] = '1';
+                }
+                else if(sym == 'D' || sym == 'L' || sym == 'W' || sym == '#'){
                     horizontalConn[cr_floor][cr_room] = sym;
                 }
 
-                }
+                
             }
-        for(int k = 0; k < len_e ; k++){
+        }
+        for(int k = i-1; k <= i+9 && k < len_e ; k++){
+            if(k<0){
+                continue;
+            }
+
             char sym = obj_entity[k];
             if((sym == ';' || sym == ')' || sym == '\\' ||
             sym == '4' || sym == '~' || sym == '*' ||
@@ -367,11 +391,14 @@ for(int i = 0; i+4 < len ; i++){
                 }
             } 
         }
+}
+
+
         }
 
 
     }
     file.close();
 
-    return true;
-} // ADD START PLAYER SELECT CONDITIOM
+    return m_found;
+} // ADD START PLAYER SELECT CONDITION (Lazmi ye wali rehti ha)

@@ -25,14 +25,14 @@ bool addItem(char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount, char i
     return 0;
 }
 bool removeItem(char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount, char itemSymbol){
-    for(int i=MAX_INVENTORY_CAPACITY-1;i>0;i--)
+    for(int i=MAX_INVENTORY_CAPACITY-1;i>=0;i--)
     {
         if(inventory[i]==itemSymbol)
         {
-            inventory[i]==ENT_NONE;
+            inventory[i]=ENT_NONE;
           for(int j=i;j<inventoryCount-1;j++)
           {
-            inventory[j]==inventory[j+1];
+            inventory[j]=inventory[j+1];
 
         }
         inventoryCount--;
@@ -44,8 +44,8 @@ bool removeItem(char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount, cha
 }
 
 void applyResourceDelta(int& energy, int& time, int deltaEnergy, int deltaTime){
-    energy+=deltaEnergy;
-    time+=deltaTime;
+    energy = clampInt(energy + deltaEnergy, 0, MAX_ENERGY);
+    time = clampInt(time + deltaTime, 0, MAX_TIME);
 }
 void applyScoreDelta(int& score, int deltaScore){
     score+=deltaScore;
@@ -53,25 +53,22 @@ void applyScoreDelta(int& score, int deltaScore){
 bool canTraverse(int targetFloor, int targetRoom, char connType,
                  const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount,
                  int emergencyTripsLeft, bool lift2Operational){
-                    if (connType=='D'|| connType=='W')
-                    {
+                    if (connType=='D'|| connType=='W' || connType == '1'){
                         return true;
                     }
-                    if (connType=='L')
-                    {
-                        if(hasItem(inventory,inventoryCount,ENT_MASTER_KEY))
-                        {
+                    if (connType=='L'){
+                        if(hasItem(inventory,inventoryCount,ENT_MASTER_KEY)){
                             return true;
                         }
                         return false;
                     }
-                    if (connType=='#')
-                    {
+                    if (connType=='#'){
                         return false;
                     }
-
+                return false;
                  }
-                 bool isDirectlyConnected(int fromF, int fromR, int toF, int toR,
+                 
+bool isDirectlyConnected(int fromF, int fromR, int toF, int toR,
                          const char horizontalConn[NUM_FLOORS][ROOMS_PER_FLOOR - 1],
                          char& outConnType){
                             if (fromF!=toF)
@@ -98,6 +95,3 @@ bool canTraverse(int targetFloor, int targetRoom, char connType,
                          }
 
 // Movement validation and resource adjustments without structures
-
-
-
