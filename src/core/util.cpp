@@ -67,7 +67,7 @@ bool stringEquals(const char* a, const char* b) {
         if(arr1[i]!=arr2[i])
         {
             return false;
-        }
+    }
      } 
      return true;  
 }

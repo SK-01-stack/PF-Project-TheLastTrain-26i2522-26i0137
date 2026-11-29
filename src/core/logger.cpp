@@ -132,6 +132,6 @@ bool saveGameStateToFile(const char* filename,
                                   file<<"Train prepared:"<<objectives[OBJ_TRAIN_PREPARED]<<endl;
                                   file<<"Mission Won:"<<objectives[OBJ_MISSION_WON]<<endl;
                                   file<<"Mission failed :"<<objectives[OBJ_MISSION_FAILED]<<endl;
-                                  file.close();
+                                file.close();
                             }
                    

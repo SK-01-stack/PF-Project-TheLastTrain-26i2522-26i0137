@@ -78,6 +78,6 @@ bool verifyCabinetCode(const char* enteredCode, const bool objectives[NUM_OBJECT
                                         return true;
                                       }
                                    return false;
-                             }
+                            }
 
 // Door lock mechanics, lifts, and cabinet verification without structures

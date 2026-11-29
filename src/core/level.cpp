@@ -5,7 +5,6 @@
 #include <cstring>
 #include <cstdlib>
 #include <string>
-
 using namespace std;
 bool isEntity(char sym){
     switch(sym){            

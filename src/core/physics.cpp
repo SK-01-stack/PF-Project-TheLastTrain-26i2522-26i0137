@@ -8,7 +8,7 @@ bool hasItem(const char inventory[MAX_INVENTORY_CAPACITY], int inventoryCount, c
         if(inventory[i]==itemSymbol)
         {
             return 1;
-        }
+    }
     }
     return 0;
 }
